@@ -172,6 +172,15 @@ class InstalacaoController extends Controller
         $identificador = trim($request->input('identificador') ?? '');
         $patrimonioPublicId = trim($request->input('patrimonio_id') ?? '');
 
+        // Se nenhum identificador foi enviado, utiliza o patrimônio/MAC já designado na estação planejada
+        if (empty($macInformado) && empty($patrimonioInformado) && empty($identificador) && empty($patrimonioPublicId)) {
+            if ($estacao->patrimonio_id && $estacao->patrimonio) {
+                $patrimonioPublicId = (string) $estacao->patrimonio->public_id;
+            } elseif (! empty($estacao->mac_address)) {
+                $macInformado = (string) $estacao->mac_address;
+            }
+        }
+
         // Se identificador genérico foi passado, detecta se é MAC ou Patrimônio
         if (! $macInformado && ! $patrimonioInformado && $identificador) {
             if (preg_match('/^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$/', $identificador)) {

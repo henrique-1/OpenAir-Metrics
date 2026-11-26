@@ -4,6 +4,7 @@ use App\Models\Bairro;
 use App\Models\Cidade;
 use App\Models\Estacao;
 use App\Models\Estado;
+use App\Models\Patrimonio;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -178,20 +179,23 @@ test('pode cadastrar uma estacao matriz com coordenadas livres', function () {
 
     $response = $this->actingAs($user)->post(route('estacoes.store'), $payload);
 
-    $response->assertRedirect(route('estacoes.index'));
+    $estacao = Estacao::where('mac_address', 'AA:BB:CC:11:22:33')->first();
+    expect($estacao)->not->toBeNull();
+    expect($estacao->status_instalacao)->toBe('Planejada');
+    expect($estacao->ordem_instalacao)->toBe(1);
+    expect(round($estacao->latitude, 5))->toBe(-23.55052);
+    expect(round($estacao->longitude, 5))->toBe(-46.63331);
+
+    $response->assertRedirect(route('instalacoes.show', $estacao->public_id));
     $response->assertSessionHas('success');
 
     $this->assertDatabaseHas('estacoes', [
         'mac_address' => 'AA:BB:CC:11:22:33',
         'tipo_estacao' => 'Estação Matriz',
+        'status_instalacao' => 'Planejada',
         'bairro_id' => $bairro->id,
         'created_by' => $user->id,
     ]);
-
-    $estacao = Estacao::where('mac_address', 'AA:BB:CC:11:22:33')->first();
-    expect($estacao)->not->toBeNull();
-    expect(round($estacao->latitude, 5))->toBe(-23.55052);
-    expect(round($estacao->longitude, 5))->toBe(-46.63331);
 });
 
 test('pode cadastrar uma estacao satelite dentro do raio de 200 metros de uma existente', function () {
@@ -220,12 +224,13 @@ test('pode cadastrar uma estacao satelite dentro do raio de 200 metros de uma ex
 
     $response = $this->actingAs($user)->post(route('estacoes.store'), $payload);
 
-    $response->assertRedirect(route('estacoes.index'));
+    $response->assertRedirect(route('instalacoes.show', $matriz->public_id));
     $response->assertSessionHas('success');
 
     $this->assertDatabaseHas('estacoes', [
         'mac_address' => 'CC:DD:EE:44:55:66',
         'tipo_estacao' => 'Estação Satélite',
+        'status_instalacao' => 'Planejada',
     ]);
 });
 
@@ -302,12 +307,14 @@ test('pode cadastrar uma estacao satelite proxima a outra estacao satelite exist
 
     $response = $this->actingAs($user)->post(route('estacoes.store'), $payload);
 
-    $response->assertRedirect(route('estacoes.index'));
+    $sateliteCriada = Estacao::where('mac_address', 'AA:AA:AA:AA:AA:AA')->first();
+    $response->assertRedirect(route('instalacoes.show', $sateliteCriada->matriz_pai_id ? Estacao::find($sateliteCriada->matriz_pai_id)->public_id : $sateliteCriada->public_id));
     $response->assertSessionHas('success');
 
     $this->assertDatabaseHas('estacoes', [
         'mac_address' => 'AA:AA:AA:AA:AA:AA',
         'tipo_estacao' => 'Estação Satélite',
+        'status_instalacao' => 'Planejada',
         'estacao_origem_id' => $satelitePai->private_id,
     ]);
 });
@@ -353,12 +360,14 @@ test('usuario com jurisdicao municipal vinculada pode cadastrar estacao em bairr
 
     $response = $this->actingAs($user)->post(route('estacoes.store'), $payload);
 
-    $response->assertRedirect(route('estacoes.index'));
+    $estacaoCriada = Estacao::where('mac_address', '11:22:33:AA:BB:DD')->first();
+    $response->assertRedirect(route('instalacoes.show', $estacaoCriada->public_id));
     $response->assertSessionHas('success');
 
     $this->assertDatabaseHas('estacoes', [
         'mac_address' => '11:22:33:AA:BB:DD',
         'bairro_id' => $bairroCidadeUsuario->id,
+        'status_instalacao' => 'Planejada',
     ]);
 });
 
@@ -492,7 +501,8 @@ test('cadastro de estacao persiste endereco estruturado e substitui bairro pelo 
 
     $response = $this->actingAs($user)->post(route('estacoes.store'), $payload);
 
-    $response->assertRedirect(route('estacoes.index'));
+    $estacaoPaulista = Estacao::where('mac_address', 'AA:BB:CC:99:88:77')->first();
+    $response->assertRedirect(route('instalacoes.show', $estacaoPaulista->public_id));
 
     // Verifica se o novo bairro "Bela Vista" foi criado para a cidade
     $bairroDetectado = Bairro::where('cidade_id', $cidade->id)->where('nome', 'Bela Vista')->first();
@@ -583,4 +593,98 @@ test('listagem de estacoes pagina de 10 em 10 registros e mantem contadores tota
     expect($estacoesPage3->count())->toBe(5);
     $responsePage3->assertSee('AA:BB:CC:DD:EE:05');
     $responsePage3->assertSee('AA:BB:CC:DD:EE:01');
+});
+
+test('tela de cadastro de nova estacao lista patrimonios disponiveis do municipio com busca por mac e numero de patrimonio', function () {
+    $cidade = Cidade::factory()->create(['nome' => 'Campinas']);
+    $outraCidade = Cidade::factory()->create(['nome' => 'Santos']);
+    $user = User::factory()->create(['cidade_id' => $cidade->id, 'nivel' => 'cadastrador']);
+
+    $patDisponivel = Patrimonio::factory()->create([
+        'cidade_id' => $cidade->id,
+        'mac_address' => 'AA:BB:CC:10:20:30',
+        'numero_patrimonio' => 'PAT-CAMP-0001',
+        'status' => Patrimonio::STATUS_DISPONIVEL,
+    ]);
+
+    $patInstalado = Patrimonio::factory()->create([
+        'cidade_id' => $cidade->id,
+        'mac_address' => 'AA:BB:CC:10:20:31',
+        'numero_patrimonio' => 'PAT-CAMP-0002',
+        'status' => Patrimonio::STATUS_INSTALADA,
+    ]);
+
+    $patOutroMunicipio = Patrimonio::factory()->create([
+        'cidade_id' => $outraCidade->id,
+        'mac_address' => 'AA:BB:CC:99:99:99',
+        'numero_patrimonio' => 'PAT-SANT-0001',
+        'status' => Patrimonio::STATUS_DISPONIVEL,
+    ]);
+
+    $response = $this->actingAs($user)->get(route('estacoes.create'));
+
+    $response->assertOk();
+    $response->assertSee('Buscar por MAC Address ou Nº de Patrimônio');
+    $response->assertSee($patDisponivel->mac_address);
+    $response->assertSee($patDisponivel->numero_patrimonio);
+    $response->assertDontSee($patInstalado->mac_address);
+    $response->assertDontSee($patOutroMunicipio->mac_address);
+});
+
+test('salvar nova estacao gera ordem de instalacao planejada e permite que o instalador realize a instalacao', function () {
+    Http::fake();
+    $cidade = Cidade::factory()->create(['nome' => 'Campinas']);
+    $bairro = Bairro::factory()->create(['cidade_id' => $cidade->id, 'nome' => 'Centro']);
+
+    $planejador = User::factory()->create(['cidade_id' => $cidade->id, 'nivel' => 'cadastrador']);
+    $instalador = User::factory()->create(['cidade_id' => $cidade->id, 'nivel' => 'instalador']);
+
+    $patrimonio = Patrimonio::factory()->create([
+        'cidade_id' => $cidade->id,
+        'mac_address' => 'DE:AD:BE:EF:00:01',
+        'numero_patrimonio' => 'PAT-CAMP-0099',
+        'status' => Patrimonio::STATUS_DISPONIVEL,
+    ]);
+
+    // 1. Planejador salva a nova estação com o MAC selecionado do patrimônio
+    $storeResponse = $this->actingAs($planejador)->post(route('estacoes.store'), [
+        'mac_address' => 'DE:AD:BE:EF:00:01',
+        'tipo_estacao' => 'Estação Matriz',
+        'bairro_id' => $bairro->id,
+        'latitude' => -22.9056,
+        'longitude' => -47.0608,
+    ]);
+
+    $estacao = Estacao::where('mac_address', 'DE:AD:BE:EF:00:01')->first();
+    expect($estacao)->not->toBeNull();
+    expect($estacao->status_instalacao)->toBe('Planejada');
+    expect($estacao->ordem_instalacao)->toBe(1);
+    expect($estacao->patrimonio_id)->toBe($patrimonio->private_id);
+    expect($estacao->data_instalacao)->toBeNull();
+
+    // Patrimônio deve continuar Disponível até a conclusão em campo
+    $patrimonio->refresh();
+    expect($patrimonio->status)->toBe(Patrimonio::STATUS_DISPONIVEL);
+
+    $storeResponse->assertRedirect(route('instalacoes.show', $estacao->public_id));
+
+    // 2. Instalador acessa a ordem de instalação e visualiza o botão Realizar Instalação
+    $showResponse = $this->actingAs($instalador)->get(route('instalacoes.show', $estacao->public_id));
+    $showResponse->assertOk();
+    $showResponse->assertSee('Realizar Instalação');
+    $showResponse->assertSee('DE:AD:BE:EF:00:01');
+    $showResponse->assertSee('PAT-CAMP-0099');
+
+    // 3. Instalador clica em Realizar Instalação (sem precisar informar outro MAC/patrimônio)
+    $vincularResponse = $this->actingAs($instalador)->postJson(route('instalacoes.vincular-mac', $estacao->public_id), []);
+    $vincularResponse->assertOk();
+    $vincularResponse->assertJson(['success' => true]);
+
+    $estacao->refresh();
+    $patrimonio->refresh();
+
+    expect($estacao->status_instalacao)->toBe('Instalada');
+    expect($estacao->data_instalacao)->not->toBeNull();
+    expect($estacao->instalado_por)->toBe($instalador->id);
+    expect($patrimonio->status)->toBe(Patrimonio::STATUS_INSTALADA);
 });

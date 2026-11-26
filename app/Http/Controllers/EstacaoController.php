@@ -160,9 +160,23 @@ class EstacaoController extends Controller
                 ];
             });
 
+        $patrimoniosQuery = Patrimonio::where('status', Patrimonio::STATUS_DISPONIVEL)
+            ->whereNotNull('mac_address')
+            ->where('mac_address', '!=', '');
+
+        if ($cidade) {
+            $patrimoniosQuery->where('cidade_id', $cidade->id);
+        }
+
+        $patrimoniosDisponiveis = $patrimoniosQuery
+            ->orderBy('numero_patrimonio')
+            ->orderBy('mac_address')
+            ->get(['private_id', 'public_id', 'cidade_id', 'mac_address', 'numero_patrimonio']);
+
         return view('estacoes.create', [
             'estados' => $estados,
             'estacoesExistentes' => $estacoesExistentes,
+            'patrimoniosDisponiveis' => $patrimoniosDisponiveis,
             'cidade' => $cidade,
             'user' => $user,
         ]);
@@ -257,6 +271,13 @@ class EstacaoController extends Controller
             }
         }
 
+        $data['status_instalacao'] = 'Planejada';
+
+        if ($data['tipo_estacao'] === 'Estação Matriz') {
+            $data['ordem_instalacao'] = 1;
+            $data['distancia_origem_metros'] = 0;
+        }
+
         $estacao = Estacao::create($data);
 
         // Se for Matriz, define matriz_pai_id como sendo ela mesma
@@ -264,20 +285,32 @@ class EstacaoController extends Controller
             $estacao->update(['matriz_pai_id' => $estacao->private_id]);
         }
 
-        // Se o MAC Address pertencer a um item em estoque no patrimônio do mesmo município, vincula e atualiza seu status para Instalada
+        // Normaliza a ordem de instalação em cascata quando for Satélite vinculada a uma malha
+        if ($estacao->tipo_estacao === 'Estação Satélite' && $estacao->matriz_pai_id) {
+            $todasEstacoesMalha = Estacao::where('private_id', $estacao->matriz_pai_id)
+                ->orWhere('matriz_pai_id', $estacao->matriz_pai_id)
+                ->get();
+            Estacao::ordenarEmCascata($todasEstacoesMalha);
+        }
+
+        // Se o MAC Address pertencer a um item em estoque no patrimônio do mesmo município, vincula à estação planejada
+        // O status do patrimônio permanece 'Disponível' até que o instalador conclua a ordem de instalação em campo
         if (! empty($estacao->mac_address)) {
             $patrimonio = Patrimonio::where('mac_address', $estacao->mac_address)
                 ->when($cidadeEscopoId, fn ($q) => $q->where('cidade_id', $cidadeEscopoId))
                 ->first();
             if ($patrimonio) {
                 $estacao->update(['patrimonio_id' => $patrimonio->private_id]);
-                $patrimonio->update(['status' => 'Instalada']);
             }
         }
 
+        $matrizOrdem = $estacao->tipo_estacao === 'Estação Matriz'
+            ? $estacao
+            : ($estacao->matriz_pai_id ? Estacao::find($estacao->matriz_pai_id) : $estacao);
+
         return redirect()
-            ->route('estacoes.index')
-            ->with('success', 'Estação cadastrada com sucesso!');
+            ->route('instalacoes.show', ($matrizOrdem ?? $estacao)->public_id)
+            ->with('success', 'Estação cadastrada e ordem de instalação planejada gerada com sucesso!');
     }
 
     /**

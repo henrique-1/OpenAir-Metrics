@@ -206,17 +206,40 @@
                                             </span>
                                         </div>
 
+                                        @php
+                                            $temEquipamentoDesignado = ! $temSubstituicaoPendente && (! empty($estacao->patrimonio_id) || ! empty($estacao->mac_address));
+                                        @endphp
+
+                                        @if ($temEquipamentoDesignado)
+                                            <div class="p-3 rounded-lg bg-white/80 dark:bg-athens-gray-900/70 border border-blue-dianne-200 dark:border-blue-dianne-700 text-xs text-blue-dianne-950 dark:text-athens-gray-200 flex flex-wrap items-center justify-between gap-2">
+                                                <div class="flex flex-wrap items-center gap-2">
+                                                    <span class="font-bold text-blue-dianne-700 dark:text-blue-dianne-300">Equipamento Designado:</span>
+                                                    @if ($estacao->patrimonio?->numero_patrimonio)
+                                                        <span class="font-semibold bg-athens-gray-100 dark:bg-athens-gray-800 px-2 py-0.5 rounded border border-athens-gray-200 dark:border-athens-gray-700">
+                                                            Patrimônio #{{ $estacao->patrimonio->numero_patrimonio }}
+                                                        </span>
+                                                    @endif
+                                                    @if ($estacao->mac_address)
+                                                        <span class="font-mono font-bold bg-athens-gray-100 dark:bg-athens-gray-800 px-2 py-0.5 rounded border border-athens-gray-200 dark:border-athens-gray-700">
+                                                            MAC: {{ $estacao->mac_address }}
+                                                        </span>
+                                                    @endif
+                                                </div>
+                                                <span class="text-[11px] text-athens-gray-500 dark:text-athens-gray-400">Pronto para ativação em campo</span>
+                                            </div>
+                                        @endif
+
                                         <div class="space-y-2">
                                             <div class="flex flex-col sm:flex-row gap-2.5">
                                                 <div class="relative flex-1">
                                                     <select 
                                                         id="select-patrimonio-{{ $estacao->public_id }}" 
                                                         class="w-full text-xs sm:text-sm font-semibold px-3.5 py-2.5 bg-white dark:bg-athens-gray-800 border border-athens-gray-300 dark:border-athens-gray-700 text-athens-gray-900 dark:text-athens-gray-100 rounded-lg focus:ring-2 focus:ring-blue-dianne-500 focus:border-blue-dianne-500 transition cursor-pointer"
-                                                        @disabled($patrimoniosDisponiveis->isEmpty())
+                                                        @disabled($patrimoniosDisponiveis->isEmpty() && ! $temEquipamentoDesignado)
                                                     >
                                                         <option value="">{{ $temSubstituicaoPendente ? 'Selecione o novo equipamento (Patrimônio / MAC)...' : 'Selecione o equipamento (Patrimônio / MAC)...' }}</option>
                                                         @foreach ($patrimoniosDisponiveis as $pat)
-                                                            <option value="{{ $pat->public_id }}">
+                                                            <option value="{{ $pat->public_id }}" @selected(! $temSubstituicaoPendente && $estacao->patrimonio_id && (int) $estacao->patrimonio_id === (int) $pat->private_id)>
                                                                 Patrimônio: {{ $pat->numero_patrimonio ?? 'S/N' }}{{ $pat->mac_address ? ' — MAC: ' . $pat->mac_address : '' }}
                                                             </option>
                                                         @endforeach
@@ -225,9 +248,9 @@
 
                                                 <button 
                                                     type="button" 
-                                                    onclick="vincularEstacao('{{ $estacao->public_id }}')" 
+                                                    onclick="vincularEstacao('{{ $estacao->public_id }}', {{ $temEquipamentoDesignado ? 'true' : 'false' }})" 
                                                     id="btn-vincular-{{ $estacao->public_id }}"
-                                                    @disabled($patrimoniosDisponiveis->isEmpty())
+                                                    @disabled($patrimoniosDisponiveis->isEmpty() && ! $temEquipamentoDesignado)
                                                     class="{{ $temSubstituicaoPendente ? 'bg-amber-600 hover:bg-amber-700' : 'bg-emerald-600 hover:bg-emerald-700' }} disabled:bg-athens-gray-300 dark:disabled:bg-athens-gray-700 disabled:cursor-not-allowed text-white font-bold px-5 py-2.5 rounded-lg text-xs transition shadow-sm hover:shadow active:scale-98 cursor-pointer flex items-center justify-center gap-1.5 shrink-0"
                                                 >
                                                     @if($temSubstituicaoPendente)
@@ -235,12 +258,12 @@
                                                         Concluir Substituição
                                                     @else
                                                         <x-heroicon-o-check-circle class="w-4 h-4" />
-                                                        Ativar Estação
+                                                        Realizar Instalação
                                                     @endif
                                                 </button>
                                             </div>
 
-                                            @if ($patrimoniosDisponiveis->isEmpty())
+                                            @if ($patrimoniosDisponiveis->isEmpty() && ! $temEquipamentoDesignado)
                                                 <p class="text-xs text-amber-600 dark:text-amber-400 font-medium">
                                                     Nenhum equipamento disponível no estoque municipal. Cadastre novas placas no módulo de Patrimônio para liberá-las para instalação.
                                                 </p>
@@ -262,7 +285,7 @@
     @push('scripts')
     <script>
         // Envio assíncrono para vincular e ativar estação em campo via seleção do dropdown de Patrimônio
-        function vincularEstacao(publicId) {
+        function vincularEstacao(publicId, hasPreAssigned = false) {
             const select = document.getElementById(`select-patrimonio-${publicId}`);
             const btn = document.getElementById(`btn-vincular-${publicId}`);
             const msgErro = document.getElementById(`msg-erro-${publicId}`);
@@ -274,7 +297,7 @@
 
             const selectedPatId = select ? select.value.trim() : '';
 
-            if (!selectedPatId) {
+            if (!selectedPatId && !hasPreAssigned) {
                 if (msgErro) {
                     msgErro.textContent = 'Por favor, selecione um equipamento da lista para ativar a estação.';
                     msgErro.classList.remove('hidden');
@@ -286,7 +309,7 @@
             if (btn) {
                 originalBtnHtml = btn.innerHTML;
                 btn.disabled = true;
-                btn.innerHTML = '<span class="animate-spin inline-block mr-1">🔄</span> Ativando...';
+                btn.innerHTML = '<span class="animate-spin inline-block mr-1">🔄</span> Instalando...';
             }
 
             fetch(`/instalacoes/${publicId}/vincular-mac`, {
@@ -306,7 +329,7 @@
                 } else {
                     if (btn) {
                         btn.disabled = false;
-                        btn.innerHTML = originalBtnHtml || 'Ativar Estação';
+                        btn.innerHTML = originalBtnHtml || 'Realizar Instalação';
                     }
                     if (msgErro) {
                         msgErro.textContent = body.message || 'Erro ao registrar a estação.';
@@ -317,7 +340,7 @@
             .catch(err => {
                 if (btn) {
                     btn.disabled = false;
-                    btn.innerHTML = originalBtnHtml || 'Ativar Estação';
+                    btn.innerHTML = originalBtnHtml || 'Realizar Instalação';
                 }
                 if (msgErro) {
                     msgErro.textContent = 'Erro de comunicação com o servidor. Tente novamente.';

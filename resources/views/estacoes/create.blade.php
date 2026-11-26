@@ -68,25 +68,83 @@
                                 </h3>
 
                                 <div class="space-y-4">
-                                    <!-- MAC Address -->
+                                    <!-- MAC Address (Dropdown com Busca por MAC ou Nº de Patrimônio) -->
                                     <div>
-                                        <label for="mac_address" class="block text-xs font-bold text-blue-dianne-950 dark:text-athens-gray-200 uppercase tracking-wider mb-1">
+                                        <label for="mac-dropdown-trigger" class="block text-xs font-bold text-blue-dianne-950 dark:text-athens-gray-200 uppercase tracking-wider mb-1">
                                             Endereço MAC da Placa <span class="text-cinnabar-500">*</span>
                                         </label>
-                                        <input 
-                                            type="text" 
-                                            name="mac_address" 
-                                            id="mac_address" 
-                                            value="{{ old('mac_address') }}" 
-                                            placeholder="AA:BB:CC:DD:EE:FF" 
-                                            maxlength="17" 
-                                            required
-                                            class="w-full px-3.5 py-2.5 text-sm font-mono uppercase bg-athens-gray-50 dark:bg-athens-gray-800 border {{ $errors->has('mac_address') ? 'border-cinnabar-400 focus:ring-cinnabar-400' : 'border-athens-gray-300 dark:border-athens-gray-700 focus:border-blue-dianne-500 focus:ring-blue-dianne-500' }} text-athens-gray-900 dark:text-athens-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:bg-white dark:focus:bg-athens-gray-800 transition"
-                                        >
+
+                                        <input type="hidden" name="mac_address" id="mac_address" value="{{ old('mac_address') }}">
+
+                                        <div class="relative" id="mac-dropdown-container">
+                                            <button
+                                                type="button"
+                                                id="mac-dropdown-trigger"
+                                                aria-haspopup="listbox"
+                                                aria-expanded="false"
+                                                class="w-full px-3.5 py-2.5 text-sm text-left bg-athens-gray-50 dark:bg-athens-gray-800 border {{ $errors->has('mac_address') ? 'border-cinnabar-400 focus:ring-cinnabar-400' : 'border-athens-gray-300 dark:border-athens-gray-700 focus:border-blue-dianne-500 focus:ring-blue-dianne-500' }} text-athens-gray-900 dark:text-athens-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:bg-white dark:focus:bg-athens-gray-800 transition flex items-center justify-between gap-2 cursor-pointer"
+                                            >
+                                                <span id="mac-dropdown-label" class="truncate text-athens-gray-500 dark:text-athens-gray-400">
+                                                    Selecione o equipamento (MAC ou Nº de Patrimônio)...
+                                                </span>
+                                                <x-heroicon-o-chevron-up-down class="w-4 h-4 text-athens-gray-400 shrink-0" />
+                                            </button>
+
+                                            <div
+                                                id="mac-dropdown-panel"
+                                                class="hidden absolute z-50 left-0 right-0 mt-1.5 bg-white dark:bg-athens-gray-900 border border-athens-gray-200 dark:border-athens-gray-700 rounded-xl shadow-lg overflow-hidden"
+                                            >
+                                                <div class="p-2 border-b border-athens-gray-100 dark:border-athens-gray-800 bg-athens-gray-50/70 dark:bg-athens-gray-800/60">
+                                                    <div class="relative">
+                                                        <x-heroicon-o-magnifying-glass class="w-4 h-4 text-athens-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                                        <input
+                                                            type="text"
+                                                            id="mac-dropdown-search"
+                                                            placeholder="Buscar por MAC Address ou Nº de Patrimônio..."
+                                                            autocomplete="off"
+                                                            class="w-full pl-9 pr-3 py-2 text-xs bg-white dark:bg-athens-gray-800 border border-athens-gray-200 dark:border-athens-gray-700 text-athens-gray-900 dark:text-athens-gray-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-dianne-500"
+                                                        >
+                                                    </div>
+                                                </div>
+
+                                                <ul id="mac-dropdown-list" role="listbox" class="max-h-60 overflow-y-auto divide-y divide-athens-gray-100 dark:divide-athens-gray-800">
+                                                    @foreach ($patrimoniosDisponiveis as $pat)
+                                                        <li>
+                                                            <button
+                                                                type="button"
+                                                                role="option"
+                                                                data-mac="{{ $pat->mac_address }}"
+                                                                data-patrimonio="{{ $pat->numero_patrimonio ?? '' }}"
+                                                                data-cidade-id="{{ $pat->cidade_id ?? '' }}"
+                                                                class="mac-dropdown-option w-full px-3.5 py-2.5 text-left hover:bg-blue-dianne-50 dark:hover:bg-blue-dianne-950/50 transition flex items-center justify-between gap-2 cursor-pointer"
+                                                            >
+                                                                <span class="font-mono text-xs font-bold text-blue-dianne-950 dark:text-white">{{ $pat->mac_address }}</span>
+                                                                <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-athens-gray-100 dark:bg-athens-gray-800 text-athens-gray-700 dark:text-athens-gray-300 shrink-0">
+                                                                    {{ $pat->numero_patrimonio ? 'Patrimônio: ' . $pat->numero_patrimonio : 'S/N' }}
+                                                                </span>
+                                                            </button>
+                                                        </li>
+                                                    @endforeach
+                                                </ul>
+
+                                                <div id="mac-dropdown-empty" class="{{ $patrimoniosDisponiveis->isEmpty() ? '' : 'hidden' }} px-4 py-5 text-center text-xs text-athens-gray-500 dark:text-athens-gray-400">
+                                                    Nenhum equipamento disponível encontrado para este filtro.
+                                                </div>
+                                            </div>
+                                        </div>
+
                                         @error('mac_address')
                                             <p class="text-xs text-cinnabar-600 dark:text-cinnabar-400 mt-1 font-medium">{{ $message }}</p>
                                         @enderror
-                                        <p class="text-[11px] text-athens-gray-500 dark:text-athens-gray-400 mt-1">Identificador físico único do hardware ESP32 / Arduino.</p>
+
+                                        @if ($patrimoniosDisponiveis->isEmpty())
+                                            <p class="text-[11px] text-amber-600 dark:text-amber-400 mt-1.5 font-medium">
+                                                Nenhum equipamento disponível no patrimônio do município.
+                                                <a href="{{ route('patrimonios.create') }}" class="underline font-bold hover:text-amber-700 dark:hover:text-amber-300">Cadastrar Patrimônio</a>
+                                            </p>
+                                        @else
+                                            <p class="text-[11px] text-athens-gray-500 dark:text-athens-gray-400 mt-1">Selecione uma placa disponível no patrimônio municipal.</p>
+                                        @endif
                                     </div>
 
                                     <!-- Tipo de Estação -->
@@ -607,17 +665,91 @@
                 }, 1600);
             }
 
-            // Formatação do MAC Address
+            // Dropdown pesquisável de MAC Address / Patrimônio
             const inputMac = document.getElementById('mac_address');
-            inputMac.addEventListener('input', function (e) {
-                let v = e.target.value.replace(/[^A-Fa-f0-9]/g, '').toUpperCase();
-                let formatted = '';
-                for (let i = 0; i < v.length && i < 12; i++) {
-                    if (i > 0 && i % 2 === 0) formatted += ':';
-                    formatted += v[i];
+            const macContainer = document.getElementById('mac-dropdown-container');
+            const macTrigger = document.getElementById('mac-dropdown-trigger');
+            const macLabel = document.getElementById('mac-dropdown-label');
+            const macPanel = document.getElementById('mac-dropdown-panel');
+            const macSearch = document.getElementById('mac-dropdown-search');
+            const macEmpty = document.getElementById('mac-dropdown-empty');
+            const macOptions = Array.from(document.querySelectorAll('.mac-dropdown-option'));
+
+            function atualizarLabelMac(mac, pat) {
+                if (!mac) {
+                    macLabel.textContent = 'Selecione o equipamento (MAC ou Nº de Patrimônio)...';
+                    macLabel.classList.add('text-athens-gray-500', 'dark:text-athens-gray-400');
+                    macLabel.classList.remove('font-mono', 'font-bold', 'text-blue-dianne-950', 'dark:text-white');
+                    return;
                 }
-                e.target.value = formatted;
-            });
+                macLabel.textContent = pat ? `${mac} — Patrimônio: ${pat}` : mac;
+                macLabel.classList.remove('text-athens-gray-500', 'dark:text-athens-gray-400');
+                macLabel.classList.add('font-mono', 'font-bold', 'text-blue-dianne-950', 'dark:text-white');
+            }
+
+            function filtrarOpcoesMac() {
+                const termo = (macSearch?.value || '').trim().toUpperCase();
+                const termoLimpo = termo.replace(/[:-]/g, '');
+                const cidadeFiltro = !fixedCidade && selectCidade?.value ? String(selectCidade.value) : null;
+                let visiveis = 0;
+
+                macOptions.forEach(opt => {
+                    const mac = (opt.dataset.mac || '').toUpperCase();
+                    const macLimpo = mac.replace(/[:-]/g, '');
+                    const pat = (opt.dataset.patrimonio || '').toUpperCase();
+                    const cid = opt.dataset.cidadeId || '';
+
+                    const matchCidade = !cidadeFiltro || !cid || cid === cidadeFiltro;
+                    const matchTermo = !termo || mac.includes(termo) || macLimpo.includes(termoLimpo) || pat.includes(termo);
+
+                    const mostrar = matchCidade && matchTermo;
+                    opt.parentElement.classList.toggle('hidden', !mostrar);
+                    if (mostrar) visiveis++;
+                });
+
+                if (macEmpty) {
+                    macEmpty.classList.toggle('hidden', visiveis > 0);
+                }
+            }
+
+            if (macTrigger && macPanel) {
+                macTrigger.addEventListener('click', function () {
+                    const isHidden = macPanel.classList.contains('hidden');
+                    macPanel.classList.toggle('hidden', !isHidden);
+                    macTrigger.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
+                    if (isHidden) {
+                        filtrarOpcoesMac();
+                        setTimeout(() => macSearch?.focus(), 50);
+                    }
+                });
+
+                macSearch?.addEventListener('input', filtrarOpcoesMac);
+                selectCidade?.addEventListener('change', filtrarOpcoesMac);
+
+                macOptions.forEach(opt => {
+                    opt.addEventListener('click', function () {
+                        const mac = opt.dataset.mac || '';
+                        const pat = opt.dataset.patrimonio || '';
+                        inputMac.value = mac;
+                        atualizarLabelMac(mac, pat);
+                        macPanel.classList.add('hidden');
+                        macTrigger.setAttribute('aria-expanded', 'false');
+                    });
+                });
+
+                document.addEventListener('click', function (e) {
+                    if (macContainer && !macContainer.contains(e.target)) {
+                        macPanel.classList.add('hidden');
+                        macTrigger.setAttribute('aria-expanded', 'false');
+                    }
+                });
+
+                // Restaura seleção antiga em caso de erro de validação
+                if (inputMac.value) {
+                    const match = macOptions.find(opt => (opt.dataset.mac || '').toUpperCase() === inputMac.value.toUpperCase());
+                    atualizarLabelMac(inputMac.value, match?.dataset.patrimonio || '');
+                }
+            }
 
             // --- 2. Leaflet Map & Camadas Geoespaciais ---
             const map = L.map('map-cadastro', {
