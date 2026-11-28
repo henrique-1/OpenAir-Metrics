@@ -447,7 +447,7 @@
                 }
 
                 if (currentMalha && currentMalha.matriz) {
-                    mapStatus.innerHTML = '<span class="text-tahiti-gold-700 font-semibold">📍 Estação Matriz fixada. Arraste o pino #1 ou clique em "Remover Matriz" para alterar a posição.</span>';
+                    mapStatus.innerHTML = '<span class="text-tahiti-gold-700 font-semibold inline-flex items-center gap-1"><x-heroicon-o-map-pin class="w-4 h-4 shrink-0" /> Estação Matriz fixada. Arraste o pino #1 ou clique em "Remover Matriz" para alterar a posição.</span>';
                     return;
                 }
 
@@ -595,8 +595,8 @@
                     markerMatriz.bindPopup(`
                         <div style="font-family:sans-serif; font-size:12px; line-height:1.4; min-width:180px;">
                             <strong style="color:#0369a1;">#1 - Estação Matriz (Fixa)</strong><br>
-                            <span>📍 ${enderecoExibicao}</span><br>
-                            <span style="color:#1f68f1; font-size:10px; font-weight:600;">✋ Arraste para reposicionar</span>
+                            <span style="display:inline-flex; align-items:center; gap:3px;"><x-heroicon-o-map-pin class="w-3.5 h-3.5 shrink-0" /> ${enderecoExibicao}</span><br>
+                            <span style="color:#1f68f1; font-size:10px; font-weight:600; display:inline-flex; align-items:center; gap:3px;"><x-heroicon-o-hand-raised class="w-3 h-3 shrink-0" /> Arraste para reposicionar</span>
                             <button id="btn-remover-matriz-popup" type="button" style="margin-top: 8px; width: 100%; font-size: 11px; font-weight: 600; color: #dc2626; background: #fef2f2; border: 1px solid #fecaca; padding: 4px 8px; border-radius: 6px; cursor: pointer;">
                                 Remover Matriz
                             </button>
@@ -763,9 +763,9 @@
                         markerSat.bindPopup(`
                             <div style="font-family:sans-serif; font-size:12px; line-height:1.4;">
                                 <strong style="color:#7e22ce;">#${sat.ordem_instalacao} - Estação Satélite</strong><br>
-                                <span>📍 ${sat.endereco_completo || 'Localização calculada'}</span><br>
+                                <span style="display:inline-flex; align-items:center; gap:3px;"><x-heroicon-o-map-pin class="w-3.5 h-3.5 shrink-0" /> ${sat.endereco_completo || 'Localização calculada'}</span><br>
                                 <small style="color:#6366f1;">Distância da conexão: ${distM}m</small><br>
-                                <span style="color:#8b5cf6; font-size:10px; font-weight:600;">✋ Arraste para reposicionar</span>
+                                <span style="color:#8b5cf6; font-size:10px; font-weight:600; display:inline-flex; align-items:center; gap:3px;"><x-heroicon-o-hand-raised class="w-3 h-3 shrink-0" /> Arraste para reposicionar</span>
                             </div>
                         `);
                     }
@@ -837,7 +837,7 @@
                                 dashArray: '6, 6',
                                 opacity: 0.9
                             });
-                            mapStatus.innerHTML = `<span class="text-cinnabar-600 font-semibold">⚠ Fora do alcance (> 200m da estação mais próxima: #${bestParent.ordem} a ${Math.round(dist)}m)</span>`;
+                            mapStatus.innerHTML = `<span class="text-cinnabar-600 font-semibold inline-flex items-center gap-1"><x-heroicon-o-exclamation-triangle class="w-4 h-4 shrink-0" /> Fora do alcance (> 200m da estação mais próxima: #${bestParent.ordem} a ${Math.round(dist)}m)</span>`;
                         }
                     });
 

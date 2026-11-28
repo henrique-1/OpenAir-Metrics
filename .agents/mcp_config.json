@@ -1,8 +1,0 @@
-{
-    "mcpServers": {
-        "openair-local": {
-            "command": "php",
-            "args": ["artisan", "mcp:start", "openair-local"]
-        }
-    }
-}

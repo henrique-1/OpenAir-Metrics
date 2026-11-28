@@ -834,7 +834,7 @@
                             <div style="margin-bottom: 4px;">${badgeTipo} <span style="font-weight: bold; color: #334155;">#${est.id}</span></div>
                             <span style="font-family: monospace; font-size: 11px; color: #334155;">MAC: ${est.mac_address || 'N/A'}</span><br>
                             <span style="color: #475569;">${est.bairro || ''} ${est.cidade ? ' - ' + est.cidade : ''}</span><br>
-                            ${est.endereco ? '<span style="color: #1f68f1; font-weight: 500; display: block; margin-top: 2px;">📍 ' + est.endereco + '</span>' : ''}
+                            ${est.endereco ? '<span style="color: #1f68f1; font-weight: 500; display: inline-flex; align-items: center; gap: 3px; margin-top: 2px;"><x-heroicon-o-map-pin class="w-3.5 h-3.5 shrink-0" /> ' + est.endereco + '</span>' : ''}
                             ${est.estacao_origem_id ? '<span style="color: #64748b; font-size: 11px; display: block; margin-top: 2px;">Conectada à Estação #' + est.estacao_origem_id + '</span>' : ''}
                             <span style="color: ${isMatriz ? '#0284c7' : '#7e22ce'}; font-weight: 600; font-size: 11px; display: block; margin-top: 4px;">Raio de 200m para novas conexões</span>
                             <small style="color: #94a3b8; display: block; margin-top: 2px;">Lat: ${est.latitude.toFixed(5)}, Lng: ${est.longitude.toFixed(5)}</small>
@@ -1126,13 +1126,13 @@
 
                         removerLinhaConexaoSatelite();
                         const ruaNome = data.nome_rua || 'Via Pública';
-                        newStationMarker.bindPopup(`<b>Nova Estação Matriz</b><br><span id="popup-endereco-novo" style="color: #1f68f1; font-size: 11px;">📍 ${data.endereco_completo || ruaNome}</span><br><small style="color: #7b96b6;">Lat: ${snappedLat.toFixed(5)}, Lng: ${snappedLng.toFixed(5)}</small>`).openPopup();
+                        newStationMarker.bindPopup(`<b>Nova Estação Matriz</b><br><span id="popup-endereco-novo" style="color: #1f68f1; font-size: 11px; display: inline-flex; align-items: center; gap: 3px;"><x-heroicon-o-map-pin class="w-3.5 h-3.5 shrink-0" /> ${data.endereco_completo || ruaNome}</span><br><small style="color: #7b96b6;">Lat: ${snappedLat.toFixed(5)}, Lng: ${snappedLng.toFixed(5)}</small>`).openPopup();
 
                         definirCoordenadasFormulario(snappedLat, snappedLng, `Estação Matriz grudada na rua <strong>${ruaNome}</strong> (Snap to Road)!`);
 
                         buscarEnderecoReverso(snappedLat, snappedLng, function (endereco) {
                             const el = document.getElementById('popup-endereco-novo');
-                            if (el) el.innerHTML = `📍 ${endereco}`;
+                            if (el) el.innerHTML = `<x-heroicon-o-map-pin class="w-3.5 h-3.5 shrink-0" /> ${endereco}`;
                             showMapFeedback('success', `Estação Matriz fixada na rua <strong>${endereco}</strong> (Snap to Road)`);
                         });
                     }, function (err) {
@@ -1203,14 +1203,14 @@
                         const nomePai = `Estação #${resultado.estacaoMaisProxima.id} (${resultado.estacaoMaisProxima.tipo_estacao})`;
                         const ruaNome = data.nome_rua || 'Via Pública';
 
-                        newStationMarker.bindPopup(`<b>Nova Estação Satélite</b><br><span id="popup-endereco-novo" style="color: #1f68f1; font-size: 11px;">📍 ${data.endereco_completo || ruaNome}</span><br><small style="color: #10b981; font-weight: 600;">Conectando a ${nomePai} a ${distFormat}m</small><br><small style="color: #7b96b6;">Lat: ${snappedLat.toFixed(5)}, Lng: ${snappedLng.toFixed(5)}</small>`).openPopup();
+                        newStationMarker.bindPopup(`<b>Nova Estação Satélite</b><br><span id="popup-endereco-novo" style="color: #1f68f1; font-size: 11px; display: inline-flex; align-items: center; gap: 3px;"><x-heroicon-o-map-pin class="w-3.5 h-3.5 shrink-0" /> ${data.endereco_completo || ruaNome}</span><br><small style="color: #10b981; font-weight: 600;">Conectando a ${nomePai} a ${distFormat}m</small><br><small style="color: #7b96b6;">Lat: ${snappedLat.toFixed(5)}, Lng: ${snappedLng.toFixed(5)}</small>`).openPopup();
 
                         definirCoordenadasFormulario(snappedLat, snappedLng, `Estação Satélite grudada na rua <strong>${ruaNome}</strong> a <strong>${distFormat}m</strong> de ${nomePai} (Snap to Road)!`);
                         atualizarLinhaConexaoSatelite(snappedLat, snappedLng, resultado.estacaoMaisProxima);
 
                         buscarEnderecoReverso(snappedLat, snappedLng, function (endereco) {
                             const el = document.getElementById('popup-endereco-novo');
-                            if (el) el.innerHTML = `📍 ${endereco}`;
+                            if (el) el.innerHTML = `<x-heroicon-o-map-pin class="w-3.5 h-3.5 shrink-0" /> ${endereco}`;
                             showMapFeedback('success', `Estação Satélite fixada na rua <strong>${endereco}</strong> (conectada a ${nomePai} a ${distFormat}m)`);
                         });
                     }, function (err) {
@@ -1311,7 +1311,7 @@
                                 callback(data.endereco);
                             } else {
                                 const el = document.getElementById('popup-endereco-novo');
-                                if (el) el.innerHTML = `📍 ${data.endereco}`;
+                                if (el) el.innerHTML = `<x-heroicon-o-map-pin class="w-3.5 h-3.5 shrink-0" /> ${data.endereco}`;
                             }
                         }
                     })

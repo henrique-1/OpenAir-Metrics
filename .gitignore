@@ -45,3 +45,8 @@ AGENTS.md
 
 /tests/Browser/Screenshots
 /tests/Browser/Traces
+
+# Configurações e skills locais de agentes IA
+/.agents/
+/.agents/skills/historico.md
+/.agents/skills/00_historico_automatico.md
