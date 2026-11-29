@@ -834,7 +834,7 @@
                             <div style="margin-bottom: 4px;">${badgeTipo} <span style="font-weight: bold; color: #334155;">#${est.id}</span></div>
                             <span style="font-family: monospace; font-size: 11px; color: #334155;">MAC: ${est.mac_address || 'N/A'}</span><br>
                             <span style="color: #475569;">${est.bairro || ''} ${est.cidade ? ' - ' + est.cidade : ''}</span><br>
-                            ${est.endereco ? '<span style="color: #1f68f1; font-weight: 500; display: inline-flex; align-items: center; gap: 3px; margin-top: 2px;"><x-heroicon-o-map-pin class="w-3.5 h-3.5 shrink-0" /> ' + est.endereco + '</span>' : ''}
+                            ${est.endereco ? `<span style="color: #1f68f1; font-weight: 500; display: inline-flex; align-items: center; gap: 3px; margin-top: 2px;"><x-heroicon-o-map-pin class="w-3.5 h-3.5 shrink-0" /> ${est.endereco}</span>` : ''}
                             ${est.estacao_origem_id ? '<span style="color: #64748b; font-size: 11px; display: block; margin-top: 2px;">Conectada à Estação #' + est.estacao_origem_id + '</span>' : ''}
                             <span style="color: ${isMatriz ? '#0284c7' : '#7e22ce'}; font-weight: 600; font-size: 11px; display: block; margin-top: 4px;">Raio de 200m para novas conexões</span>
                             <small style="color: #94a3b8; display: block; margin-top: 2px;">Lat: ${est.latitude.toFixed(5)}, Lng: ${est.longitude.toFixed(5)}</small>

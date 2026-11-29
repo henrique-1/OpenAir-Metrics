@@ -309,7 +309,7 @@
             if (btn) {
                 originalBtnHtml = btn.innerHTML;
                 btn.disabled = true;
-                btn.innerHTML = '<x-heroicon-o-arrow-path class="w-4 h-4 animate-spin inline-block mr-1 align-text-bottom" /> Instalando...';
+                btn.innerHTML = `<x-heroicon-o-arrow-path class="w-4 h-4 animate-spin inline-block mr-1 align-text-bottom" /> Instalando...`;
             }
 
             fetch(`/instalacoes/${publicId}/vincular-mac`, {

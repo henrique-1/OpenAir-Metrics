@@ -447,7 +447,7 @@
                 }
 
                 if (currentMalha && currentMalha.matriz) {
-                    mapStatus.innerHTML = '<span class="text-tahiti-gold-700 font-semibold inline-flex items-center gap-1"><x-heroicon-o-map-pin class="w-4 h-4 shrink-0" /> Estação Matriz fixada. Arraste o pino #1 ou clique em "Remover Matriz" para alterar a posição.</span>';
+                    mapStatus.innerHTML = `<span class="text-tahiti-gold-700 font-semibold inline-flex items-center gap-1"><x-heroicon-o-map-pin class="w-4 h-4 shrink-0" /> Estação Matriz fixada. Arraste o pino #1 ou clique em "Remover Matriz" para alterar a posição.</span>`;
                     return;
                 }
 

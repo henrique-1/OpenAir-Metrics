@@ -152,7 +152,11 @@
     @push('scripts')
         <script>
             // Função global anexada à janela para permitir o fechamento do Pin via HTML onClick
-            window.removeClickMarker = function() {
+            window.removeClickMarker = function(event) {
+                if (event) {
+                    event.stopPropagation();
+                    event.preventDefault();
+                }
                 if (window.clickMarker) {
                     window.leafletMap.removeLayer(window.clickMarker);
                     window.clickMarker = null;
@@ -749,7 +753,7 @@
                                     ${dataHoraHtml}
                                     
                                     <!-- Botão Fechar (X superior) -->
-                                    <button onclick="removeClickMarker()" class="absolute -top-2.5 -right-2 bg-[#5c5d5f] rounded-full w-[26px] h-[26px] flex items-center justify-center border-2 border-[#4a4b4d] shadow hover:bg-athens-gray-400 transition cursor-pointer z-30">
+                                    <button type="button" onclick="removeClickMarker(event)" class="absolute -top-2.5 -right-2 bg-[#5c5d5f] rounded-full w-[26px] h-[26px] flex items-center justify-center border-2 border-[#4a4b4d] shadow hover:bg-athens-gray-400 transition cursor-pointer z-30">
                                         <x-heroicon-o-x-mark class="w-4 h-4 text-white stroke-2" />
                                     </button>
                                     
@@ -773,6 +777,11 @@
                         window.clickMarker.setIcon(customIcon);
                     } else {
                         window.clickMarker = L.marker(latlng, { icon: customIcon }).addTo(map);
+                    }
+
+                    const markerEl = window.clickMarker.getElement();
+                    if (markerEl) {
+                        L.DomEvent.disableClickPropagation(markerEl);
                     }
                 }
 
