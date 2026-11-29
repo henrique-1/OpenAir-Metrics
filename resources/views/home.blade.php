@@ -71,7 +71,7 @@
                                     {{ $itemAlerta['alerta_maximo']['descricao'] }}
                                 </p>
                                 <button type="button" 
-                                    onclick="focarEstacaoAlerta({{ $itemAlerta['lat'] }}, {{ $itemAlerta['lng'] }})"
+                                    onclick="focarEstacaoAlerta({{ $itemAlerta['lat'] }}, {{ $itemAlerta['lng'] }}, @js($itemAlerta['alerta_maximo']['parametro'] ?? ''))"
                                     class="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-blue-dianne-600 dark:text-persian-green-400 hover:underline cursor-pointer">
                                     <x-heroicon-m-magnifying-glass class="w-3 h-3" />
                                     Localizar no mapa
@@ -973,7 +973,24 @@
                 inicializarEcho();
 
                 // Controle do Painel Flutuante de Alertas da Home
-                window.focarEstacaoAlerta = function(lat, lng) {
+                const mapaParametroCamada = {
+                    'Qualidade do Ar (IQA)': 'iqa',
+                    'Temperatura': 'temperatura',
+                    'Umidade Relativa': 'umidade',
+                    'Material Particulado': 'pm',
+                    'Dióxido de Carbono (CO₂)': 'co2',
+                };
+
+                window.focarEstacaoAlerta = function(lat, lng, parametro = '') {
+                    const camadaAlvo = mapaParametroCamada[parametro];
+                    if (camadaAlvo && currentLayerKey !== camadaAlvo) {
+                        const radioAlvo = document.querySelector(`input[name="mapLayer"][value="${camadaAlvo}"]`);
+                        if (radioAlvo) {
+                            radioAlvo.checked = true;
+                        }
+                        renderLayer(camadaAlvo);
+                    }
+
                     if (window.leafletMap) {
                         window.leafletMap.flyTo([lat, lng], 16, { duration: 1.0 });
                         setTimeout(() => {
